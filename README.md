@@ -1,7 +1,8 @@
 ﻿# Object Recognition with OpenCV
 
-A small C++17 and CMake starter project that finds and links the OpenCV core
-library.
+A small C++17 and CMake project that detects coins in an image with OpenCV's
+Hough circle transform, prints the number detected, and displays the image with
+circles drawn around them.
 
 ## Prerequisites on Windows
 
@@ -25,13 +26,14 @@ cmake -S . -B build -DOpenCV_DIR="C:\opencv\build"
 
 ## Build and run
 
-After changing the code, run these commands from the project directory to
-rebuild and start the app:
+Build and run from the project directory. The default input is
+`images/coins.jpg`; pass a different image path as the first argument:
 
 ```powershell
 cmake --build build --config Release
 $env:Path = "C:\opencv\build\x64\vc16\bin;$env:Path"
 .\build\Release\object_recognition.exe
+# Or: .\build\Release\object_recognition.exe "C:\images\my-coins.jpg"
 ```
 
 Replace the example `bin` path with the OpenCV DLL directory matching your
@@ -39,9 +41,10 @@ compiler and architecture. You only need to configure again if you change the
 build setup or OpenCV location. With a single-configuration generator, the
 executable may instead be at `./build/object_recognition.exe`.
 
-The starter program prints the OpenCV version. Add your source files under
-`src/` and link any additional OpenCV components with `find_package` in
-`CMakeLists.txt`.
+The program prints the coin count and opens a window with detected coin
+boundaries. Press any key while the window is focused to close it. Detection
+uses Hough circle parameters that may need adjustment for images with different
+coin sizes, lighting, or backgrounds.
 
 The `.vscode` workspace settings recommend the C++ and CMake Tools extensions,
 configure CMake when the folder opens, and provide CMake's compile settings to

@@ -1,5 +1,6 @@
 {
   "cmake.configureOnOpen": true,
   "cmake.buildDirectory": "${workspaceFolder}/build",
+  "cmake.configureArgs": ["-DOpenCV_DIR=C:/opencv/build"],
   "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools"
 }
