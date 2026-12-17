@@ -8,7 +8,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs highgui)
 
-add_executable(object_recognition src/main.cpp)
+add_executable(object_recognition
+    src/main.cpp
+    src/CoinDetector.cpp
+)
 
 target_include_directories(object_recognition PRIVATE ${OpenCV_INCLUDE_DIRS})
 target_link_libraries(object_recognition PRIVATE ${OpenCV_LIBS})
