@@ -20,8 +20,35 @@ bool CoinDetector::process(const std::string& imagePath, cv::Mat& image,
     cv::Mat edges;
     cv::Canny(gray, edges, 55, 140);
 
-    std::vector<cv::Vec3f> candidates = detectCircleCandidates(gray);
-    std::vector<cv::Vec3f> supportedCoins = filterByEdgeSupport(candidates, edges);
+    cv::Mat gradientX;
+    cv::Mat gradientY;
+    cv::Sobel(gray, gradientX, CV_32F, 1, 0, 3);
+    cv::Sobel(gray, gradientY, CV_32F, 0, 1, 3);
+
+    const std::vector<cv::Vec3f> candidates = detectCircleCandidates(gray);
+    std::vector<cv::Vec3f> supportedCoins = filterByEdgeSupport(
+        candidates, edges, gradientX, gradientY, 0.55, 0.75);
+
+    cv::Mat enhancedGray;
+    cv::createCLAHE(2.0, cv::Size(8, 8))->apply(gray, enhancedGray);
+    std::vector<cv::Vec3f> enhancedCandidates;
+    const int imageSize = std::min(gray.rows, gray.cols);
+    cv::HoughCircles(enhancedGray, enhancedCandidates, cv::HOUGH_GRADIENT, 1.2,
+        imageSize * 0.08, 100, 58.0,
+        cvRound(imageSize * 0.035), cvRound(imageSize * 0.17));
+
+    cv::Mat enhancedEdges;
+    cv::Canny(enhancedGray, enhancedEdges, 55, 140);
+    cv::Mat enhancedGradientX;
+    cv::Mat enhancedGradientY;
+    cv::Sobel(enhancedGray, enhancedGradientX, CV_32F, 1, 0, 3);
+    cv::Sobel(enhancedGray, enhancedGradientY, CV_32F, 0, 1, 3);
+    std::vector<cv::Vec3f> enhancedSupportedCoins = filterByEdgeSupport(
+        enhancedCandidates, enhancedEdges, enhancedGradientX, enhancedGradientY,
+        0.62, 0.82);
+    supportedCoins.insert(supportedCoins.end(),
+        enhancedSupportedCoins.begin(), enhancedSupportedCoins.end());
+
     detectedCoins = removeDuplicates(supportedCoins);
     drawDetections(image, detectedCoins);
     return true;
@@ -49,24 +76,21 @@ cv::Mat CoinDetector::preprocessImage(const cv::Mat& image) const
 std::vector<cv::Vec3f> CoinDetector::detectCircleCandidates(const cv::Mat& gray) const
 {
     std::vector<cv::Vec3f> candidates;
-    constexpr double accumulatorThreshold = 62.0;
-    constexpr int minimumCoinRadius = 42;
-    constexpr int maximumCoinRadius = 100;
-    const double minimumCenterDistance = gray.rows * 0.11;
-
     cv::HoughCircles(gray, candidates, cv::HOUGH_GRADIENT, 1.2,
-        minimumCenterDistance, 120, accumulatorThreshold,
-        minimumCoinRadius, maximumCoinRadius);
+        gray.rows * 0.11, 120, 62.0, 42, 100);
     return candidates;
 }
 
 std::vector<cv::Vec3f> CoinDetector::filterByEdgeSupport(
     const std::vector<cv::Vec3f>& candidates,
-    const cv::Mat& edges) const
+    const cv::Mat& edges,
+    const cv::Mat& gradientX,
+    const cv::Mat& gradientY,
+    double minimumEdgeSupport,
+    double minimumRadialAlignment) const
 {
     std::vector<cv::Vec3f> supportedCoins;
     constexpr int circumferenceSamples = 180;
-    constexpr double minimumEdgeSupport = 0.38;
 
     for (const cv::Vec3f& candidate : candidates)
     {
@@ -86,8 +110,16 @@ std::vector<cv::Vec3f> CoinDetector::filterByEdgeSupport(
                 if (x >= 0 && x < edges.cols && y >= 0 && y < edges.rows &&
                     edges.at<uchar>(y, x) != 0)
                 {
-                    hasEdge = true;
-                    break;
+                    const double gx = gradientX.at<float>(y, x);
+                    const double gy = gradientY.at<float>(y, x);
+                    const double gradientMagnitude = std::sqrt(gx * gx + gy * gy);
+                    if (gradientMagnitude > 0.0 &&
+                        std::abs(gx * std::cos(angle) + gy * std::sin(angle)) /
+                            gradientMagnitude >= minimumRadialAlignment)
+                    {
+                        hasEdge = true;
+                        break;
+                    }
                 }
             }
             supportedSamples += hasEdge ? 1 : 0;
@@ -123,8 +155,14 @@ std::vector<cv::Vec3f> CoinDetector::removeDuplicates(
             const double radiusRatio =
                 smallerRadius / std::max(candidate[2], accepted[2]);
 
-            if (radiusRatio > 0.72 &&
-                distance < 0.9 * (candidate[2] + accepted[2]))
+            const double largerRadius = std::max(candidate[2], accepted[2]);
+            const double containmentRatio =
+                (distance + smallerRadius) / largerRadius;
+            const bool sameCircle = radiusRatio > 0.55 &&
+                distance < 0.4 * (candidate[2] + accepted[2]);
+            const bool containedCircle = containmentRatio < 0.85;
+
+            if (sameCircle || containedCircle)
             {
                 duplicate = true;
                 break;

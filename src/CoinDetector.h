@@ -17,7 +17,11 @@ private:
     std::vector<cv::Vec3f> detectCircleCandidates(const cv::Mat& gray) const;
     std::vector<cv::Vec3f> filterByEdgeSupport(
         const std::vector<cv::Vec3f>& candidates,
-        const cv::Mat& edges) const;
+        const cv::Mat& edges,
+        const cv::Mat& gradientX,
+        const cv::Mat& gradientY,
+        double minimumEdgeSupport,
+        double minimumRadialAlignment) const;
     std::vector<cv::Vec3f> removeDuplicates(
         std::vector<cv::Vec3f> candidates) const;
     void drawDetections(cv::Mat& image,
