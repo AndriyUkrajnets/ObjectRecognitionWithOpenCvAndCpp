@@ -35,6 +35,7 @@ $env:Path = "C:\opencv\build\x64\vc16\bin;$env:Path"
 .\build\Release\object_recognition.exe
 # Or: .\build\Release\object_recognition.exe "C:\images\my-coins.jpg"
 #.\build\Release\object_recognition.exe "C:\projects\OpenCv\ObjectRecognitionWithOpenCvAndCpp\images\960px-France_-_coins_5_centimes.jpg"
+#.\build\Release\object_recognition.exe "C:\projects\OpenCv\ObjectRecognitionWithOpenCvAndCpp\images\960px-Kiloware.jpg"
 ```
 
 Replace the example `bin` path with the OpenCV DLL directory matching your
